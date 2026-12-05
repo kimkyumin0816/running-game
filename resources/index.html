@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON DASH — 달리기 게임</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">RUNNER</span>
+        <h1>NEON DASH</h1>
+      </div>
+      <div class="top-controls">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="효과음 켜기/끄기" title="효과음 (M)">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="일시정지" title="일시정지 (P / Esc)" disabled>
+          <span>⏸</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-stage">
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="960" height="500"></canvas>
+
+        <!-- HUD -->
+        <div id="hud" class="hud hidden">
+          <div class="hud-left">
+            <div class="stat-pill">
+              <span class="stat-label">SCORE</span>
+              <span id="hud-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-label">BEST</span>
+              <span id="hud-best" class="stat-value muted">0</span>
+            </div>
+            <div id="combo-badge" class="combo-pill hidden">
+              <span id="hud-combo">x1</span>
+            </div>
+          </div>
+
+          <div class="hud-center">
+            <div class="hp-pill" aria-label="체력">
+              <span class="hp-label">HP</span>
+              <div class="hp-track">
+                <div id="hud-hp-fill" class="hp-fill"></div>
+              </div>
+              <span id="hud-hp-text" class="hp-value">100</span>
+            </div>
+            <div id="active-powers" class="power-list"></div>
+          </div>
+
+          <div class="hud-right">
+            <div id="hud-equipped" class="hud-equipped"></div>
+            <div class="stat-pill coin-pill">
+              <span class="coin-dot"></span>
+              <span id="hud-coins" class="stat-value">0</span>
+            </div>
+            <div class="stat-pill speed-pill">
+              <span class="stat-label">SPD</span>
+              <span id="hud-speed" class="stat-value">1.0x</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Start Overlay -->
+        <section id="overlay-start" class="overlay">
+          <div class="overlay-card">
+            <p class="eyebrow">ENDLESS CYBER RUNNER</p>
+            <h2>NEON DASH</h2>
+            <p class="subtitle">장애물을 뛰어넘고 슬라이딩하며 네온 트랙을 끝없이 질주하세요!</p>
+
+            <div class="controls-grid">
+              <div class="control-item">
+                <kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd>
+                <span>점프 · 이단 점프</span>
+              </div>
+              <div class="control-item">
+                <kbd>↓</kbd> / <kbd>S</kbd>
+                <span>슬라이딩 · 급강하</span>
+              </div>
+              <div class="control-item">
+                <kbd>P</kbd> / <kbd>M</kbd>
+                <span>일시정지 · 음소거</span>
+              </div>
+            </div>
+
+            <div class="power-legend">
+              <span class="legend-chip potion">💚 물약: +12 HP</span>
+              <span class="legend-chip big-potion">✨ 거대 물약: +30 HP</span>
+              <span class="legend-chip shield">🛡 실드: 충돌 1회 방어</span>
+              <span class="legend-chip magnet">🧲 자석: 코인 끌어당김</span>
+              <span class="legend-chip boost">⚡ 부스터: 무적 초고속 질주</span>
+            </div>
+
+            <div class="equipped-preview">
+              <span class="equipped-preview-label">장착 아이템</span>
+              <div id="start-equipped-list" class="equipped-chips"></div>
+            </div>
+
+            <div class="start-footer">
+              <div class="start-stats">
+                <div class="best-preview">
+                  최고 기록 <strong id="start-best">0</strong>
+                </div>
+                <div class="best-preview">
+                  보유 코인 <strong id="start-coins" class="coin-text">0</strong>
+                </div>
+              </div>
+              <div class="start-actions">
+                <button id="btn-open-gear-start" class="secondary-btn" type="button">
+                  🎒 아이템 장착
+                </button>
+                <button id="btn-start" class="primary-btn" type="button">
+                  달리기 시작 <span class="btn-hint">(Space)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="overlay-pause" class="overlay hidden">
+          <div class="overlay-card compact">
+            <p class="eyebrow">PAUSED</p>
+            <h2>잠시 쉬는 중</h2>
+            <div class="overlay-actions">
+              <button id="btn-resume" class="primary-btn" type="button">계속 달리기</button>
+              <button id="btn-restart-pause" class="secondary-btn" type="button">처음부터</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section id="overlay-gameover" class="overlay hidden">
+          <div class="overlay-card">
+            <div id="new-record-badge" class="record-badge hidden">NEW RECORD!</div>
+            <p class="eyebrow">RUN COMPLETE</p>
+            <h2>게임 오버</h2>
+
+            <div class="result-grid">
+              <div class="result-box">
+                <span class="result-label">최종 점수</span>
+                <strong id="final-score" class="result-value highlight">0</strong>
+              </div>
+              <div class="result-box">
+                <span class="result-label">최고 점수</span>
+                <strong id="final-best" class="result-value">0</strong>
+              </div>
+              <div class="result-box">
+                <span class="result-label">이동 거리</span>
+                <strong id="final-distance" class="result-value">0m</strong>
+              </div>
+              <div class="result-box">
+                <span class="result-label">획득 코인</span>
+                <strong id="final-coins" class="result-value">0</strong>
+              </div>
+            </div>
+
+            <div class="overlay-actions">
+              <button id="btn-open-gear-gameover" class="secondary-btn" type="button">
+                🎒 아이템 장착
+              </button>
+              <button id="btn-restart" class="primary-btn" type="button">
+                다시 달리기 <span class="btn-hint">(Space)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Equipment / Item Loadout Overlay -->
+        <section id="overlay-gear" class="overlay hidden">
+          <div class="overlay-card gear-card">
+            <div class="gear-header">
+              <div>
+                <p class="eyebrow">ITEM LOADOUT</p>
+                <h2>아이템 장착</h2>
+              </div>
+              <div class="gear-wallet">
+                <span class="coin-dot"></span>
+                <span>보유 코인</span>
+                <strong id="gear-coins">0</strong>
+              </div>
+            </div>
+
+            <div class="gear-slots-wrap">
+              <div class="gear-slots-head">
+                <span>장착 슬롯 (<span id="gear-slot-count">0</span>/2)</span>
+                <span id="gear-message" class="gear-message">최대 2개까지 장착할 수 있습니다.</span>
+              </div>
+              <div id="gear-slots" class="gear-slots"></div>
+            </div>
+
+            <div id="gear-grid" class="gear-grid"></div>
+
+            <div class="overlay-actions">
+              <button id="btn-close-gear" class="primary-btn" type="button">완료</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Mobile / Touch Controls -->
+      <div class="touch-controls">
+        <button id="btn-touch-slide" class="touch-btn slide-btn" type="button">
+          ▼ 슬라이드 / 급강하
+        </button>
+        <button id="btn-touch-jump" class="touch-btn jump-btn" type="button">
+          ▲ 점프 / 이단점프
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
